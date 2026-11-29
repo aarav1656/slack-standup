@@ -1,0 +1,1 @@
+{"name":"slack-standup-server","private":true,"version":"0.1.0","type":"module","scripts":{"start":"node src/server.ts","seed":"node src/seed.ts","test":"node --test test/*.test.ts"}}

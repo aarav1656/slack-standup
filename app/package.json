@@ -1,0 +1,1 @@
+{"name":"slack-standup-g2","private":true,"version":"0.1.0","type":"module","scripts":{"dev":"vite","build":"tsc --noEmit && vite build","preview":"vite preview","test":"node --test test/*.test.ts && tsc --noEmit -p ."},"dependencies":{"@evenrealities/even_hub_sdk":"^0.0.16"},"devDependencies":{"@evenrealities/evenhub-simulator":"^0.9.5","typescript":"^5.7.0","vite":"^5.4.0"}}

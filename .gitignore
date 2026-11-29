@@ -1,0 +1,11 @@
+.env
+.secrets/
+node_modules/
+dist/
+tools/*.png
+captures/
+shots/
+ss-captures.tgz
+*.log
+.DS_Store
+vo/
