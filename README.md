@@ -1,51 +1,78 @@
 # Slack Standup for Even Realities G2
 
-**Walking into standup, your glasses show the one Slack mention that needs you, with a reply ready. One tap sends it. One swipe tells the room you are 5 min late.**
+**Your one Slack mention, on your G2, answered with one tap before you sit down at standup.**
 
-Even AI can answer a question you ask; it cannot read your private Slack workspace or post into #standup for you. Slack Standup does both, from the G2 touchpad, without taking out your phone.
+![Slack Standup: the mention on the glasses and the reply in Slack](docs/gallery/00-hero.jpg)
 
-Demo film (78s): https://files.catbox.moe/lap3f4.mp4  ·  DoraHacks Build: https://dorahacks.io/build/52615
+**What Even AI can't do:** Even AI can answer a question you ask. It cannot read your private Slack workspace or post into #standup for you. Slack Standup does both from the G2 touchpad, without taking out your phone.
 
-Built for the Even Realities **Heads Up** hackathon, Track 01: Messaging & News.
+## The moment (Usefulness on G2, 30%)
 
-| Mention lands | Pick a reply | Sent, 5s undo |
+8:58. Two minutes to standup, coffee in one hand, phone in the bag. Priya, the PM, posts in #daily-standup: "@Kamal is the payments retry fix ready to ship today? Need a yes or no before standup."
+
+1. **NEEDS YOU.** The lens shows only the newest message that @-mentions you and that you have not answered: who, which channel, how long ago.
+![mention](docs/gallery/01-mention.jpg)
+2. **REPLY 1/3.** Tap. Three short drafts. Swipe to cycle, tap to send.
+![draft](docs/gallery/02-draft.jpg)
+3. **SENT, 5s UNDO.** The reply lands in Priya's thread as you. A countdown shows on the lens; double tap within 5 seconds deletes it from Slack.
+![sent](docs/gallery/03-sent-undo.jpg)
+4. **RUNNING LATE.** From the mention or idle screen: swipe, tap. "Running 5 min late to standup, start without me." is posted to #daily-standup.
+![late](docs/gallery/04-late.jpg)
+5. **The result in Slack**, seconds later, in a real workspace:
+![slack thread](docs/gallery/05-slack-thread.jpg)
+
+## Read and write (25%)
+
+| | What | Slack Web API |
 |---|---|---|
-| ![mention](docs/lens-mention.png) | ![draft](docs/lens-draft.png) | ![sent](docs/lens-sent.png) |
-| **Running late preset** | **Undo deletes it from Slack** | **Real thread in Slack** |
-| ![late](docs/lens-late.png) | ![undone](docs/lens-undone.png) | ![thread](docs/slack-thread.png) |
+| Read | channels you are in | users.conversations |
+| Read | newest unanswered @-mention of you (skips threads you already replied in) | conversations.history |
+| Read | sender name | users.info |
+| Write | threaded reply, posted as you | chat.postMessage (thread_ts, user token) |
+| Write | "5 min late" preset to #daily-standup | chat.postMessage |
+| Write | undo within 5s | chat.delete |
 
-Every screen above is a real Even Hub simulator frame driven by a real Slack workspace (`Kamal Builds`). The reply in the thread was posted by the glasses tap.
+Acting is one tap: no dictation, smart defaults. Drafts come from an LLM (OpenRouter) when a key is set, otherwise from deterministic templates matched to the question, so the lens always has three options.
 
-## The moment
+## Connect your account in 3 steps
 
-8:59, hallway, coffee in one hand. Priya posts in #daily-standup: "@Kamal is the payments retry fix ready to ship today? Need a yes or no before standup."
+![connect](docs/gallery/06-connect.jpg)
 
-1. **NEEDS YOU**: the G2 shows who, where, how long ago, and the message. Only messages that @-mention you and that you have not answered.
-2. **REPLY 1/3**: tap. Three drafts. Swipe cycles them.
-3. **SENT**: tap. The reply goes into Priya's thread as you, through the Slack Web API. A 5 second countdown shows on the lens; double tap deletes it from Slack.
-4. **RUNNING LATE**: from the mention or idle screen, swipe, tap. "Running 5 min late to standup, start without me." lands in #daily-standup. Same 5s undo.
+1. The lens shows a 4 digit pairing code.
+2. On your phone, the connect page shows the same code and an **Add to Slack** button.
+3. Slack's own OAuth consent screen: **Allow**. The lens switches to your mentions. The OAuth state must equal the code on the lens, so only the person wearing the glasses can pair them.
 
-## Gestures
+## How it works (Technical execution, 20%)
 
-| Screen | Tap | Swipe | Double tap |
-|---|---|---|---|
-| NEEDS YOU | open drafts | running-late preset | |
-| REPLY n/3 | send this draft | next draft | back |
-| RUNNING LATE | post to #daily-standup | | back |
-| SENT | | | undo (within 5s) |
+G2 Even Hub app (TypeScript, 576x288 text lens) polls a small Node proxy every 3s. The proxy holds the Slack tokens and calls the Slack Web API. Tokens never reach the glasses.
 
-## Connect your Slack account, step by step
+- app/src/state.ts: pure state machine (PAIR, IDLE, NEEDS YOU, REPLY, RUNNING LATE, SENT, UNDONE)
+- app/src/view.ts: pure renderers, every screen fits 9 lines x 44 chars
+- server/src/server.ts: Slack OAuth v2, pairing code, JSON API (/api/state, /api/reply, /api/late, /api/undo)
+- 9 automated tests: gesture flows, the 5s undo window, every screen fits the lens, mention selection, LLM fallback
 
-1. Start the server and the glasses app (below). The lens shows **PAIR** with a 4 digit code.
-   ![pair](docs/lens-pair.png)
-2. On your phone or laptop open the connect page (`http://localhost:8790`). It shows the same code and an **Add to Slack** button.
-   ![connect page](docs/connect-page.png)
-3. Slack's own consent screen asks you to allow Slack Standup in your workspace. Press **Allow**.
-   ![consent](docs/connect-consent.png)
-4. The page says **Connected** and the lens switches to your mentions. The OAuth `state` must equal the pairing code on the lens, so only the person looking at the glasses can pair them.
-   ![done](docs/connect-done.png)
+## UX for display and voice (15%)
 
-Tokens (a user token so replies post as you, plus a bot token) are written only to `.secrets/tokens.json` on your server, mode 600, gitignored. The glasses never see a token.
+One screen, one decision. The top line always says what state you are in, the bottom line always says what tap, swipe and double tap do. Text is wrapped to the measured lens width, no scrolling inside a screen.
+
+## Safety
+
+- Nothing is sent without a tap. Double tap backs out of any draft.
+- 5 second undo after every send, done with a real chat.delete.
+- Least-privilege scopes: read channels and history, write messages, nothing admin.
+- Tokens stay on the server (file mode 600, gitignored). The glasses only see message text.
+- Only messages addressed to you are shown.
+
+## Business (10%)
+
+Per-seat add-on for Slack teams that issue G2 to managers and on-call engineers: the people who walk between meetings and get pinged most. Same pattern extends to Microsoft Teams and Google Chat.
+
+## What is real, and what is next
+
+- Real: the Slack workspace, the OAuth install, the mention, the threaded reply posted as the user, the #daily-standup post and the undo delete. Every image above is a real Even Hub simulator frame or a real Slack screenshot.
+- Demo teammates (Priya, Arjun, Mei) are posted by the app's bot with a display name, since the demo workspace has one human.
+- Drafts in the demo are templates (no LLM credits at recording time); the LLM path is coded and tested for fallback.
+- Next: run on physical G2, Slack Events API push instead of polling, voice replies, pick your standup channel.
 
 ## Run it
 
@@ -67,27 +94,6 @@ npx evenhub-simulator --automation-port 9899 http://localhost:5174
 
 Optional: `OPENROUTER_API_KEY` turns on LLM drafts (gpt-4o-mini via OpenRouter, 6s timeout). Without it, or on any LLM error, drafts come from deterministic templates so the lens always has three options. The demo film uses the template drafts.
 
-## Architecture
-
-```
-G2 glasses (Even Hub app, app/)            Slack Standup server (server/)             Slack
- 576x288 text lens, touchpad    --poll-->   GET  /api/state  -> users.conversations ->  Web API
- state.ts pure reducer           3s         POST /api/reply  -> chat.postMessage (as you, in thread)
- view.ts pure renderers                     POST /api/late   -> chat.postMessage #daily-standup
- main.ts SDK glue + effects                 POST /api/undo   -> chat.delete
-                                            GET  /slack/install, /slack/oauth/callback (OAuth v2)
-```
-
-| Part | File |
-|---|---|
-| Lens state machine | `app/src/state.ts` |
-| Lens renderers, 9 lines x 44 chars | `app/src/view.ts` |
-| Even Hub SDK glue | `app/src/main.ts` |
-| Slack OAuth, pairing, JSON API | `server/src/server.ts` |
-| Mention finder (newest unanswered @-mention) | `server/src/slack.ts` |
-| Reply drafts (LLM with template fallback) | `server/src/drafts.ts` |
-| Demo seeding | `server/src/seed.ts` |
-
 ## Tests
 
 ```bash
@@ -97,12 +103,11 @@ cd server && npm test     # drafts, LLM fallback, mention selection
 
 9 tests, all passing.
 
-## What is real and what is not yet
+## Links
 
-- Real: the Slack workspace, OAuth install, the mention, the threaded reply posted as the user, the #daily-standup post, the undo delete. All shown in the film from the Even Hub simulator.
-- Demo personas (Priya, Arjun, Mei) are posted by the app's bot with a custom display name, because the demo workspace has one human.
-- Drafts in the film are templates. The LLM path is wired and tested for fallback.
-- Not yet: running on physical G2 hardware, Slack Events API push instead of 3s polling, per-user choice of the standup channel.
+- DoraHacks Build: https://dorahacks.io/build/52615
+- Demo video: https://www.youtube.com/watch?v=o9wR9Rc7Wd8 (mirror: https://files.catbox.moe/lap3f4.mp4)
+- Built for the Even Realities Heads Up hackathon, Track 01 Messaging & News
 
 ## License
 
