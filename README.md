@@ -4,7 +4,7 @@
 
 Even AI can answer a question you ask; it cannot read your private Slack workspace or post into #standup for you. Slack Standup does both, from the G2 touchpad, without taking out your phone.
 
-Demo film: VIDEO_LINK
+Demo film (78s): https://files.catbox.moe/lap3f4.mp4  ·  DoraHacks Build: https://dorahacks.io/build/52615
 
 Built for the Even Realities **Heads Up** hackathon, Track 01: Messaging & News.
 
